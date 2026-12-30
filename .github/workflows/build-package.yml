@@ -1,0 +1,110 @@
+name: Build uhub OpenWrt packages
+
+on:
+  push:
+    branches:
+      - build/uhub-openwrt-matrix
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 19.07.10
+            target: ar71xx
+            subtarget: tiny
+          - version: 21.02.7
+            target: ath79
+            subtarget: tiny
+          - version: 22.03.7
+            target: ath79
+            subtarget: tiny
+          - version: 23.05.5
+            target: ath79
+            subtarget: tiny
+          - version: 24.10.5
+            target: ath79
+            subtarget: tiny
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download OpenWrt SDK
+        id: sdk
+        env:
+          VERSION: ${{ matrix.version }}
+          TARGET: ${{ matrix.target }}
+          SUBTARGET: ${{ matrix.subtarget }}
+        run: |
+          python3 - <<'PY'
+          import html.parser
+          import os
+          import urllib.request
+
+          version = os.environ["VERSION"]
+          target = os.environ["TARGET"]
+          subtarget = os.environ["SUBTARGET"]
+          base = f"https://downloads.openwrt.org/releases/{version}/targets/{target}/{subtarget}/"
+
+          class Links(html.parser.HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.hrefs = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      self.hrefs.extend(value for key, value in attrs if key == "href")
+
+          parser = Links()
+          parser.feed(urllib.request.urlopen(base).read().decode())
+          candidates = [
+              href for href in parser.hrefs
+              if "sdk" in href.lower()
+              and f"{target}-{subtarget}" in href
+              and "linux-x86_64" in href.lower()
+              and (href.endswith(".tar.xz") or href.endswith(".tar.zst"))
+          ]
+          if not candidates:
+              raise SystemExit(f"No x86_64 SDK archive found in {base}")
+          archive = sorted(candidates, key=lambda value: (not value.endswith(".tar.xz"), value))[0]
+          urllib.request.urlretrieve(base + archive, os.path.join(os.environ["RUNNER_TEMP"], archive))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"archive={archive}\n")
+          PY
+
+      - name: Extract SDK and install zstd support
+        env:
+          ARCHIVE: ${{ steps.sdk.outputs.archive }}
+        run: |
+          if [[ "$ARCHIVE" == *.zst ]]; then
+            sudo apt-get update
+            sudo apt-get install -y zstd
+          fi
+          mkdir -p "$RUNNER_TEMP/openwrt-sdk"
+          tar -xf "$RUNNER_TEMP/$ARCHIVE" -C "$RUNNER_TEMP/openwrt-sdk" --strip-components=1
+
+      - name: Build uhub package
+        env:
+          VERSION: ${{ matrix.version }}
+          TARGET: ${{ matrix.target }}
+          SUBTARGET: ${{ matrix.subtarget }}
+        run: |
+          sdk="$RUNNER_TEMP/openwrt-sdk"
+          mkdir -p "$sdk/package/uhub"
+          cp Makefile "$sdk/package/uhub/"
+          cp -a files "$sdk/package/uhub/"
+          make -C "$sdk" package/uhub/compile -j"$(nproc)" V=s
+          mkdir -p "$RUNNER_TEMP/package"
+          cp "$sdk"/bin/packages/*/base/uhub_*.ipk "$RUNNER_TEMP/package/"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uhub-openwrt-${{ matrix.version }}-${{ matrix.target }}-${{ matrix.subtarget }}
+          path: ${{ runner.temp }}/package/*.ipk
+          if-no-files-found: error
+          retention-days: 14
