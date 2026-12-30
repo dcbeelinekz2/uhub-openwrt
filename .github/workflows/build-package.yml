@@ -99,10 +99,10 @@ jobs:
           export PATH="$RUNNER_TEMP/compat:$PATH"
           export TERM=xterm
           sdk="$RUNNER_TEMP/openwrt-sdk"
-          make -C "$sdk" defconfig
           mkdir -p "$sdk/package/uhub"
           cp Makefile "$sdk/package/uhub/"
           cp -a files "$sdk/package/uhub/"
+          make -C "$sdk" defconfig
           make -C "$sdk" package/uhub/compile -j"$(nproc)" V=s
           mkdir -p "$RUNNER_TEMP/package"
           cp "$sdk"/bin/packages/*/base/uhub_*.ipk "$RUNNER_TEMP/package/"
