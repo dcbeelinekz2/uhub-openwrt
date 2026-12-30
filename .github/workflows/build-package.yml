@@ -16,9 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: 19.07.10
-            target: ar71xx
-            subtarget: tiny
           - version: 21.02.7
             target: ath79
             subtarget: tiny
@@ -35,10 +32,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        if: matrix.version == '19.07.10'
+      - uses: actions/checkout@v4
         with:
-          python-version: '2.7'
+          repository: openwrt/openwrt
+          ref: v${{ matrix.version }}
+          path: openwrt-source
+          sparse-checkout: package/libs/openssl
 
       - name: Download OpenWrt SDK
         id: sdk
@@ -102,6 +101,8 @@ jobs:
           export TERM=xterm
           sdk="$RUNNER_TEMP/openwrt-sdk"
           mkdir -p "$sdk/package/uhub"
+          mkdir -p "$sdk/package/libs"
+          cp -a openwrt-source/package/libs/openssl "$sdk/package/libs/"
           cp Makefile "$sdk/package/uhub/"
           cp -a files "$sdk/package/uhub/"
           make -C "$sdk" FORCE=1 defconfig
