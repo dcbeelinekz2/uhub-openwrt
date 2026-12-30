@@ -3,6 +3,7 @@ name: Build uhub OpenWrt packages
 on:
   push:
     branches:
+      - master
       - build/uhub-openwrt-matrix
   workflow_dispatch:
 
