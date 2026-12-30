@@ -15,7 +15,7 @@ PKG_SOURCE_URL:=https://github.com/dcbeelinekz2/uhub/archive
 PKG_SOURCE_SUBDIR:=$(PKG_NAME)-$(PKG_SOURCE_VERSION)
 PKG_HASH:=8606984e05998bd99dc4c88fe61e76b1166f64243324c83979ac1dfc929ba6b6
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_SOURCE_SUBDIR)
-PKG_BUILD_DEPENDS:=openssl
+PKG_BUILD_DEPENDS:=openssl sqlite3
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
