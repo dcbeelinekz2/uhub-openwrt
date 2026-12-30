@@ -1,0 +1,6 @@
+--- a/src/network/openssl.c
++++ b/src/network/openssl.c
+@@ -101,0 +102 @@ int net_ssl_library_shutdown()
++#if OPENSSL_VERSION_NUMBER < 0x10100000L
+@@ -107,0 +109 @@ int net_ssl_library_shutdown()
++#endif

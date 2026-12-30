@@ -118,6 +118,7 @@ jobs:
           cp -a openwrt-packages/libs/sqlite3/. "$sdk/package/libs/sqlite3/"
           cp Makefile "$sdk/package/uhub/"
           cp -a files "$sdk/package/uhub/"
+          cp -a patches "$sdk/package/uhub/"
           make -C "$sdk" FORCE=1 defconfig
           sed -i -E '/^CONFIG_OPENSSL_ENGINE(=|_BUILTIN=|_BUILTIN_DEVCRYPTO=)/d' "$sdk/.config"
           printf '%s\n' \
