@@ -94,7 +94,12 @@ jobs:
           TARGET: ${{ matrix.target }}
           SUBTARGET: ${{ matrix.subtarget }}
         run: |
+          mkdir -p "$RUNNER_TEMP/compat"
+          ln -s "$(command -v python3)" "$RUNNER_TEMP/compat/python"
+          export PATH="$RUNNER_TEMP/compat:$PATH"
+          export TERM=xterm
           sdk="$RUNNER_TEMP/openwrt-sdk"
+          make -C "$sdk" defconfig
           mkdir -p "$sdk/package/uhub"
           cp Makefile "$sdk/package/uhub/"
           cp -a files "$sdk/package/uhub/"
