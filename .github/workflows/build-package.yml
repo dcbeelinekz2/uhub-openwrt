@@ -106,6 +106,9 @@ jobs:
           cp Makefile "$sdk/package/uhub/"
           cp -a files "$sdk/package/uhub/"
           make -C "$sdk" FORCE=1 defconfig
+          sed -i '/^CONFIG_OPENSSL_ENGINE_BUILTIN_DEVCRYPTO=/d' "$sdk/.config"
+          echo '# CONFIG_OPENSSL_ENGINE_BUILTIN_DEVCRYPTO is not set' >> "$sdk/.config"
+          make -C "$sdk" FORCE=1 defconfig
           make -C "$sdk" FORCE=1 package/libs/openssl/compile -j"$(nproc)" V=s
           make -C "$sdk" FORCE=1 package/uhub/compile -j"$(nproc)" V=s
           mkdir -p "$RUNNER_TEMP/package"
